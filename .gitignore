@@ -1,0 +1,20 @@
+# Flutter
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+.pub-cache/
+.pub/
+build/
+.idea/
+*.iml
+.metadata
+android/.gradle/
+android/local.properties
+android/app/debug/
+android/app/release/
+
+# Backend
+backend/node_modules/
+backend/.env
+backend/data/
+backend/logs/

@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Панель администратора</title>
+  <style>
+    :root { --bg:#f5f6fb; --card:#fff; --text:#1d1f2b; --muted:#6b6f80; --accent:#4f46e5; --border:#e3e5ee; }
+    @media (prefers-color-scheme: dark) { :root { --bg:#14151c; --card:#1f2130; --text:#eceef6; --muted:#9a9fb4; --border:#2e3145; } }
+    * { box-sizing: border-box; }
+    body { margin:0; font-family: system-ui, sans-serif; background:var(--bg); color:var(--text); padding:24px 16px; }
+    main { max-width: 900px; margin: 0 auto; }
+    h1 { font-size: 22px; margin: 0 0 4px; }
+    .muted { color: var(--muted); font-size: 14px; }
+    form { display:flex; gap:8px; margin:16px 0; flex-wrap:wrap; }
+    input { flex:1; min-width:200px; padding:10px 12px; border:1px solid var(--border); border-radius:8px; background:var(--card); color:var(--text); }
+    button { padding:10px 16px; border:0; border-radius:8px; background:var(--accent); color:#fff; cursor:pointer; }
+    .grid { display:grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap:12px; margin:16px 0; }
+    .card { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:14px; }
+    .value { font-size: 26px; font-weight: 700; font-variant-numeric: tabular-nums; }
+    table { width:100%; border-collapse: collapse; background:var(--card); border-radius:12px; overflow:hidden; }
+    th, td { text-align:left; padding:10px 12px; border-bottom:1px solid var(--border); font-size:14px; }
+    th { color: var(--muted); font-weight: 600; }
+    .error { color:#dc2626; }
+  </style>
+</head>
+<body>
+<main>
+  <h1>Мой AI-помощник — панель администратора</h1>
+  <div class="muted">Статистика запросов, активность и расход токенов OpenAI</div>
+
+  <form id="form">
+    <input id="token" type="password" placeholder="ADMIN_TOKEN из backend/.env" autocomplete="off">
+    <button>Показать</button>
+  </form>
+  <div id="msg" class="muted"></div>
+
+  <section id="out" hidden>
+    <div class="grid" id="cards"></div>
+    <h2 style="font-size:16px">Последние диалоги</h2>
+    <table><thead><tr><th>Диалог</th><th>Роль</th><th>Сообщений</th><th>Обновлён</th></tr></thead><tbody id="rows"></tbody></table>
+  </section>
+</main>
+<script>
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+
+  $('form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    $('msg').textContent = 'Загрузка…';
+    $('msg').className = 'muted';
+    try {
+      const res = await fetch('/api/admin/stats', { headers: { 'x-admin-token': $('token').value } });
+      const data = await res.json();
+      if (!data.success) throw new Error(data.error?.message ?? 'Ошибка');
+      const errors = Object.values(data.errors).reduce((a, b) => a + b, 0);
+      const cards = [
+        ['Режим AI', data.aiMode + (data.model ? ' · ' + data.model : '')],
+        ['Запросов к AI', data.aiRequests],
+        ['Диалогов', data.conversations],
+        ['Сообщений', data.messages],
+        ['Токены (вход/выход)', data.promptTokens + ' / ' + data.completionTokens],
+        ['Расход, $', data.estimatedCostUsd],
+        ['Ошибок', errors],
+      ];
+      $('cards').innerHTML = cards.map(([k, v]) => `<div class="card"><div class="muted">${esc(k)}</div><div class="value">${esc(v)}</div></div>`).join('');
+      $('rows').innerHTML = data.latest.map((c) =>
+        `<tr><td>${esc(c.title)}</td><td>${esc(c.role)}</td><td>${c.messageCount}</td><td>${new Date(c.updatedAt).toLocaleString('ru-RU')}</td></tr>`
+      ).join('') || '<tr><td colspan="4" class="muted">Диалогов пока нет</td></tr>';
+      $('out').hidden = false;
+      $('msg').textContent = 'Обновлено: ' + new Date().toLocaleTimeString('ru-RU');
+    } catch (err) {
+      $('out').hidden = true;
+      $('msg').textContent = err.message;
+      $('msg').className = 'error';
+    }
+  });
+</script>
+</body>
+</html>
