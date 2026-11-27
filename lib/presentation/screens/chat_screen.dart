@@ -190,8 +190,8 @@ class _ServerBanner extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (text, color) = switch (state.aiMode) {
-      'mock' => ('Демо-режим: сервер работает без ключа OpenAI', Colors.amber.shade100),
-      'not_configured' => ('На сервере не настроен ключ OpenAI', Colors.red.shade100),
+      'mock' => ('Демо-режим: на сервере нет ключа AI', Colors.amber.shade100),
+      'not_configured' => ('На сервере не указан ключ AI (GEMINI_API_KEY)', Colors.red.shade100),
       _ => (null, null),
     };
     if (text == null) return const SizedBox.shrink();

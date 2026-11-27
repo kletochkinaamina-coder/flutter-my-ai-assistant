@@ -45,7 +45,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
               (Icons.bolt, 'Ответ появляется постепенно, по мере генерации'),
               (Icons.history, 'История диалогов сохраняется на сервере'),
               (Icons.theater_comedy_outlined, 'Пять ролей: от преподавателя до переводчика'),
-              (Icons.lock_outline, 'Ключ OpenAI хранится только на сервере'),
+              (Icons.lock_outline, 'Ключ AI (Gemini) хранится только на сервере'),
             ])
               ListTile(dense: true, leading: Icon(icon, color: scheme.primary), title: Text(text)),
             const SizedBox(height: 16),

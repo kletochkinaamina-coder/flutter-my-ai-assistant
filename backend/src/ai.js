@@ -10,18 +10,38 @@ import { ApiError } from './errors.js';
  * stream(messages) — асинхронный генератор кусочков текста.
  * После окончания в this.lastUsage — расход токенов.
  */
+/** Адрес Gemini, совместимый с OpenAI API */
+export const GEMINI_BASE_URL = 'https://generativelanguage.googleapis.com/v1beta/openai/';
+
 export function createAiClient(config) {
-  if (config.openaiApiKey) return new OpenAiClient(config);
+  if (config.aiProvider === 'gemini' && config.geminiApiKey) {
+    return new OpenAiClient({
+      mode: 'gemini',
+      apiKey: config.geminiApiKey,
+      model: config.geminiModel,
+      baseURL: GEMINI_BASE_URL,
+      timeoutMs: config.openaiTimeoutMs,
+    });
+  }
+  if (config.aiProvider === 'openai' && config.openaiApiKey) {
+    return new OpenAiClient({
+      mode: 'openai',
+      apiKey: config.openaiApiKey,
+      model: config.openaiModel,
+      timeoutMs: config.openaiTimeoutMs,
+    });
+  }
   if (config.mockAi) return new MockAiClient();
-  return new NotConfiguredAiClient();
+  return new NotConfiguredAiClient(config.aiProvider);
 }
 
+/** Клиент в формате OpenAI API: работает и с OpenAI, и с Gemini */
 export class OpenAiClient {
-  constructor(config) {
-    this.mode = 'openai';
-    this.model = config.openaiModel;
+  constructor({ mode, apiKey, model, baseURL, timeoutMs }) {
+    this.mode = mode;
+    this.model = model;
     // Ключ живёт только на сервере (из .env) и никогда не уходит в приложение
-    this.client = new OpenAI({ apiKey: config.openaiApiKey, timeout: config.openaiTimeoutMs, maxRetries: 1 });
+    this.client = new OpenAI({ apiKey, baseURL, timeout: timeoutMs, maxRetries: 1 });
   }
 
   async *stream(messages, { signal } = {}) {
@@ -30,8 +50,10 @@ export class OpenAiClient {
         model: this.model,
         messages,
         stream: true,
-        stream_options: { include_usage: true },
-        max_completion_tokens: 1000,
+        // Параметры, которые понимают оба провайдера
+        ...(this.mode === 'openai'
+          ? { stream_options: { include_usage: true }, max_completion_tokens: 1000 }
+          : { max_tokens: 1000 }),
       },
       { signal },
     );
@@ -56,9 +78,9 @@ export class MockAiClient {
     const question = messages.at(-1)?.content ?? '';
     const history = messages.filter((m) => m.role === 'user').length;
     const reply =
-      `[Демо-режим, без OpenAI] Вы спросили: «${question}». ` +
+      `[Демо-режим, без AI] Вы спросили: «${question}». ` +
       `Роль: ${system.slice(0, 40)}… Сообщений в контексте диалога: ${history}. ` +
-      'Чтобы получать настоящие ответы, добавьте OPENAI_API_KEY в backend/.env.';
+      'Чтобы получать настоящие ответы, добавьте GEMINI_API_KEY в backend/.env.';
     const words = reply.split(' ');
     for (const [i, w] of words.entries()) {
       await new Promise((r) => setTimeout(r, this.delayMs));
@@ -69,13 +91,14 @@ export class MockAiClient {
 }
 
 class NotConfiguredAiClient {
-  constructor() {
+  constructor(provider) {
     this.mode = 'not_configured';
     this.model = null;
+    this.keyName = provider === 'openai' ? 'OPENAI_API_KEY' : 'GEMINI_API_KEY';
   }
 
   // eslint-disable-next-line require-yield
   async *stream() {
-    throw new ApiError(503, 'AI_NOT_CONFIGURED', 'AI-сервис не настроен на сервере (нет OPENAI_API_KEY).');
+    throw new ApiError(503, 'AI_NOT_CONFIGURED', `AI-сервис не настроен на сервере (нет ${this.keyName}).`);
   }
 }

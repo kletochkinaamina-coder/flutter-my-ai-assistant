@@ -4,6 +4,15 @@ import 'dotenv/config';
 export const config = {
   port: Number(process.env.PORT ?? 3000),
 
+  /**
+   * Провайдер AI: gemini (бесплатный ключ Google AI Studio) или openai.
+   * Gemini поддерживает формат OpenAI, поэтому код один и тот же — меняются адрес, ключ и модель.
+   */
+  aiProvider: (process.env.AI_PROVIDER ?? 'gemini').toLowerCase(),
+
+  geminiApiKey: process.env.GEMINI_API_KEY ?? '',
+  geminiModel: process.env.GEMINI_MODEL ?? 'gemini-2.5-flash',
+
   openaiApiKey: process.env.OPENAI_API_KEY ?? '',
   openaiModel: process.env.OPENAI_MODEL ?? 'gpt-5.4-mini',
   openaiTimeoutMs: Number(process.env.OPENAI_TIMEOUT_MS ?? 30000),

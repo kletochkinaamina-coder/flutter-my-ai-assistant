@@ -168,3 +168,19 @@ describe('Безопасность и ограничения', () => {
     assert.match(parts.join(''), /Демо-режим/);
   });
 });
+
+describe('Выбор провайдера AI', () => {
+  test('Gemini: ключ из .env, адрес Google, модель Gemini', async () => {
+    const { createAiClient, GEMINI_BASE_URL } = await import('../src/ai.js');
+    const ai = createAiClient({ aiProvider: 'gemini', geminiApiKey: 'test-key', geminiModel: 'gemini-2.5-flash', openaiTimeoutMs: 1000 });
+    assert.equal(ai.mode, 'gemini');
+    assert.equal(ai.model, 'gemini-2.5-flash');
+    assert.equal(ai.client.baseURL, GEMINI_BASE_URL);
+  });
+
+  test('без ключа и без демо-режима — честная ошибка 503', async () => {
+    const { createAiClient } = await import('../src/ai.js');
+    const ai = createAiClient({ aiProvider: 'gemini', geminiApiKey: '', mockAi: false });
+    await assert.rejects(ai.stream([]).next(), { status: 503, code: 'AI_NOT_CONFIGURED' });
+  });
+});

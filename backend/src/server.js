@@ -11,8 +11,8 @@ app.listen(config.port, '0.0.0.0', () => {
   console.log(`Backend «Мой AI-помощник»: http://localhost:${config.port}`);
   console.log(`AI: ${ai.mode}${ai.model ? ` (${ai.model})` : ''}`);
   if (ai.mode === 'not_configured') {
-    console.warn('ВНИМАНИЕ: нет OPENAI_API_KEY в .env — чат будет отвечать ошибкой 503.');
+    console.warn('ВНИМАНИЕ: нет ключа AI в .env (GEMINI_API_KEY) — чат будет отвечать ошибкой 503.');
   }
-  if (ai.mode === 'mock') console.warn('ДЕМО-РЕЖИМ: ответы генерирует сервер, OpenAI не используется.');
+  if (ai.mode === 'mock') console.warn('ДЕМО-РЕЖИМ: ответы генерирует сервер, AI не используется.');
   console.log(`Панель администратора: http://localhost:${config.port}/admin`);
 });

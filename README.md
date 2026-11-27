@@ -1,14 +1,15 @@
 # Мой AI-помощник
 
-Мобильное приложение на Flutter — аналог ChatGPT. Flutter общается с собственным Backend (Node.js + Express), а Backend — с OpenAI API.
+Мобильное приложение на Flutter — аналог ChatGPT. Flutter общается с собственным Backend (Node.js + Express), а Backend — с AI.
+По умолчанию используется **Google Gemini** (бесплатный ключ) через его OpenAI-совместимый API — тот же код и тот же SDK `openai`, что и для OpenAI. Переключение на OpenAI: `AI_PROVIDER=openai` в `.env`.
 
 Выполнила: Ильяс Амина
 
 ```
-Flutter (Android)  ──HTTP/SSE──▶  Backend (Express, :3000)  ──▶  OpenAI API
+Flutter (Android)  ──HTTP/SSE──▶  Backend (Express, :3000)  ──▶  Gemini / OpenAI API
   экраны, Cubit                    проверка, лимиты, журнал,        модель из .env
   Dio                              история, System Prompt
-                                   ключ OpenAI в .env
+                                   ключ AI в .env
 ```
 
 ## Запуск
@@ -18,13 +19,13 @@ Flutter (Android)  ──HTTP/SSE──▶  Backend (Express, :3000)  ──▶ 
 ```bash
 cd backend
 npm install
-cp .env.example .env     # вписать OPENAI_API_KEY и ADMIN_TOKEN
+cp .env.example .env     # вписать GEMINI_API_KEY и ADMIN_TOKEN
 npm start                # http://localhost:3000
-npm test                 # 11 тестов
+npm test                 # 13 тестов
 ```
 
 Без ключа можно включить демо-режим `MOCK_AI=true`: сервер отвечает сам, в приложении видна жёлтая плашка «Демо-режим».
-Для настоящих ответов: `OPENAI_API_KEY=sk-...`, `MOCK_AI=false`.
+Для настоящих ответов: бесплатный ключ на https://aistudio.google.com/apikey → `GEMINI_API_KEY=...`, `MOCK_AI=false`.
 
 ### 2. Flutter
 
@@ -63,7 +64,7 @@ flutter test                   # 15 тестов
 |---|---|
 | Принимать сообщения | `src/app.js` |
 | Проверять входные данные | `src/validation.js` (пусто, >2000 символов, роль, conversationId) |
-| Запрос к OpenAI, получение ответа | `src/ai.js` (`chat.completions.create`, stream) |
+| Запрос к AI, получение ответа | `src/ai.js` (`chat.completions.create`, stream; Gemini по OpenAI-совместимому адресу) |
 | Обработка ошибок | `src/errors.js` + общий обработчик в `app.js` |
 | Журнал запросов | `src/logger.js` → `logs/requests.log` (без текста сообщений) |
 | История переписки | `src/store.js` → `data/conversations.json` |
@@ -92,8 +93,8 @@ flutter test                   # 15 тестов
 
 ## Безопасность
 
-- Ключа OpenAI нет в приложении — только в `backend/.env`, который не попадает в Git.
-- Пользователь не видит технических ошибок: ни текста OpenAI, ни ключа (есть тест).
+- Ключа AI нет в приложении — только в `backend/.env`, который не попадает в Git.
+- Пользователь не видит технических ошибок: ни текста провайдера AI, ни ключа (есть тест).
 - Лимит 20 сообщений в минуту, ограничение размера запроса 20 КБ, проверка всех полей.
 - В журнал пишется длина сообщения, а не его текст.
 - Панель администратора закрыта токеном.
